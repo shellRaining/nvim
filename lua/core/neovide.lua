@@ -52,25 +52,28 @@ for i = 1, 9 do
   make_tabmap(tostring(i), i)
 end
 
--- vim.g.neovide_input_ime = false
--- local function set_ime(args)
---   if args.event:match("Enter$") then
---     vim.g.neovide_input_ime = true
---   else
---     vim.g.neovide_input_ime = false
---   end
--- end
---
--- local ime_input_augroup = vim.api.nvim_create_augroup("ime_input", { clear = true })
---
--- vim.api.nvim_create_autocmd({ "InsertEnter", "InsertLeave" }, {
---   group = ime_input_augroup,
---   pattern = "*",
---   callback = set_ime,
--- })
---
--- vim.api.nvim_create_autocmd({ "CmdlineEnter", "CmdlineLeave" }, {
---   group = ime_input_augroup,
---   pattern = "[/\\?]",
---   callback = set_ime,
--- })
+-- 普通模式关闭 IME：macOS 输入法会把 Option(Alt)+字母 的修饰符剥掉，
+-- 导致 Option+A/S/D 变成纯 a/s/d 触发插入/替换/删除，同时影响 Bob 等全局热键。
+-- 仅在插入模式和搜索命令行中启用 IME，用于中文输入（见 neovide 官方文档）。
+vim.g.neovide_input_ime = false
+local function set_ime(args)
+  if args.event:match("Enter$") then
+    vim.g.neovide_input_ime = true
+  else
+    vim.g.neovide_input_ime = false
+  end
+end
+
+local ime_input_augroup = vim.api.nvim_create_augroup("ime_input", { clear = true })
+
+vim.api.nvim_create_autocmd({ "InsertEnter", "InsertLeave" }, {
+  group = ime_input_augroup,
+  pattern = "*",
+  callback = set_ime,
+})
+
+vim.api.nvim_create_autocmd({ "CmdlineEnter", "CmdlineLeave" }, {
+  group = ime_input_augroup,
+  pattern = "[/\\?]",
+  callback = set_ime,
+})

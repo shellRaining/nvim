@@ -18,6 +18,7 @@ local snack_config = {
 local hlchunk_config = {
   "shellRaining/hlchunk.nvim",
   event = { "BufReadPost", "BufNewFile", "BufWritePre" },
+  dir = "/Users/shellraining/Documents/nvim-dev/hlchunk.nvim",
   ---@module 'hlchunk'
   ---@type HlChunk.UserConf
   opts = {
