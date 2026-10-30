@@ -1,7 +1,7 @@
 local M = {}
 
 ---@type "tokyonight" | "evergarden" | "catppuccin"
-M.colorscheme = "evergarden"
+M.colorscheme = "catppuccin"
 M.transparent = false
 
 ---@type "telescope" | "fzf-lua"
