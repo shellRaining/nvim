@@ -180,8 +180,16 @@ local lspconfig = {
       enableForWorkspaceTypeScriptDiagnostics = true,
     }
     local vtsls_config = {
+      -- 优先取最近的 tsconfig.json 所在目录，避免子包里的 lockfile/package.json 抢走根目录
+      root_dir = function(bufnr, on_dir)
+        on_dir(
+          vim.fs.root(bufnr, { "tsconfig.json", "jsconfig.json" })
+            or vim.fs.root(bufnr, { "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "package.json", ".git" })
+        )
+      end,
       settings = {
         vtsls = {
+          autoUseWorkspaceTsdk = true,
           tsserver = {
             globalPlugins = { vue_plugin },
           },
@@ -200,11 +208,37 @@ local lspconfig = {
     vim.lsp.config("bashls", {
       filetypes = { "bash", "csh", "ksh", "sh", "zsh" },
     })
+    local schemastore = require("schemastore")
     vim.lsp.config("jsonls", {
       settings = {
         json = {
-          schemas = require("schemastore").json.schemas(),
+          schemas = schemastore.json.schemas(),
           validate = { enable = true },
+        },
+      },
+    })
+    local yaml_schema_opts = {}
+    local json_patch = schemastore.json.get("JSONPatch")
+    if json_patch and type(json_patch.fileMatch) == "table" then
+      json_patch = vim.deepcopy(json_patch)
+      -- 排除 DSH / Cordis 的 overlay patch 配置，避免被误判为 RFC 6902 JSON Patch
+      vim.list_extend(json_patch.fileMatch, {
+        "!cordis.patch.yml",
+        "!*.cordis.patch.yml",
+        "!cordis.patch.yaml",
+        "!*.cordis.patch.yaml",
+      })
+      yaml_schema_opts.replace = { JSONPatch = json_patch }
+    end
+    vim.lsp.config("yamlls", {
+      settings = {
+        yaml = {
+          schemaStore = {
+            -- 禁用内置 SchemaStore，改由 schemastore.nvim 统一管理
+            enable = false,
+            url = "",
+          },
+          schemas = schemastore.yaml.schemas(yaml_schema_opts),
         },
       },
     })
@@ -226,7 +260,7 @@ local lsp_signature = {
   },
 }
 
-local schema_store = { "b0o/schemastore.nvim", ft = { "json", "json5", "jsonc" } }
+local schema_store = { "b0o/schemastore.nvim", ft = { "json", "json5", "jsonc", "yaml" } }
 
 return {
   mason,
